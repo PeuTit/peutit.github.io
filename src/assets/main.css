@@ -1,0 +1,180 @@
+/* ── Reset ─────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ── Parme ramp (shared) ──────────────────────────────────── */
+
+:root {
+  --parme-50: #EDE9FD;
+  --parme-200: #C4B5F4;
+  --parme-400: #A390E8;
+  --parme-600: #6B4FC8;
+  --parme-800: #3B2680;
+}
+
+/* ── Light theme (default) ────────────────────────────────── */
+
+:root {
+  --color-bg: #F7F6F2;
+  --color-bg-card: #EFECFB;
+  --color-fg: #2C2B38;
+  --color-muted: #888780;
+  --color-comment: #9A96B8;
+  --color-accent: #6B4FC8;
+  --color-string: #A390E8;
+  --color-border: #D8D4EE;
+  --color-ln: #C0BBDB;
+  --color-grid: #EDE9FD;
+  --color-modeline-bg: #6B4FC8;
+  --color-modeline-fg: #EDE9FD;
+  --color-modeline-dim: #C4B5F4;
+  --color-minibuf-bg: #ECEAF7;
+}
+
+/* ── Dark theme ───────────────────────────────────────────── */
+
+[data-theme="dark"] {
+  --color-bg: #1C1B22;
+  --color-bg-card: #252330;
+  --color-fg: #E2DFFF;
+  --color-muted: #6B6880;
+  --color-comment: #7A7698;
+  --color-accent: #C4B5F4;
+  --color-string: #A390E8;
+  --color-border: #312E45;
+  --color-ln: #3E3B52;
+  --color-grid: rgba(93, 79, 180, 0.08);
+  --color-modeline-bg: #3B2680;
+  --color-modeline-fg: #EDE9FD;
+  --color-modeline-dim: #A390E8;
+  --color-minibuf-bg: #1C1B2E;
+}
+
+/* ── Typography ───────────────────────────────────────────── */
+
+body {
+  font-family: 'Fira Code', 'Courier New', monospace;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--color-fg);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Layout ───────────────────────────────────────────────── */
+
+.section {
+  padding: 120px 24px;
+  min-height: 80vh;
+  display: flex;
+}
+
+.section--hero {
+  min-height: 100vh;
+  padding-top: 60px;
+}
+
+.section + .section {
+  border-top: 1px solid var(--color-border);
+}
+
+.section__inner {
+  max-width: 960px;
+  width: 100%;
+  min-height: 100%;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  grid-template-rows: 1fr;
+  gap: 0 24px;
+}
+
+/* ── Grid background (hero only) ──────────────────────────── */
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── Borders (retina hairline) ────────────────────────────── */
+
+.border {
+  border: 1px solid var(--color-border);
+}
+
+@media (min-resolution: 2dppx) {
+  .border {
+    border-width: 0.5px;
+  }
+
+  .section + .section {
+    border-top-width: 0.5px;
+  }
+}
+
+/* ── Scroll entrance ──────────────────────────────────────── */
+
+.fade-in {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 280ms ease-out, transform 280ms ease-out;
+}
+
+.fade-in.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Cursor blink ─────────────────────────────────────────── */
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.cursor {
+  animation: blink 1.1s step-end infinite;
+}
+
+/* ── Reduced motion ───────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+
+  .fade-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .section {
+    padding: 64px 16px;
+  }
+}
+
+/* ── Links ────────────────────────────────────────────────── */
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
