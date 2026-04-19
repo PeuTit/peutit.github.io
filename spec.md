@@ -2,66 +2,131 @@
 
 ## Overview
 
-A minimal, neo-future portfolio for a software engineer. The design takes direct inspiration from Emacs and code editors: mode-line navigation bars, line numbers, and syntax-highlighted code notation. Each section is themed after a different programming language -- Hero (Rust), Work (Common Lisp), Contact (Scala 2) -- with language-appropriate comment styles, keywords, and syntax. The sole accent colour is **parme** (light purple). Both a light and a dark theme are defined; the active theme is driven by the user's system preference via `prefers-color-scheme`.
+A minimal, neo-future portfolio for a software engineer. The entire UI *is* a faithful Emacs-like editor — not inspired by one, but rendered as one. Three files are open as buffers:
+
+| Buffer | File | Content |
+|---|---|---|
+| 1 | `hero.rs` | Name, role, bio — Rust syntax |
+| 2 | `work.lisp` | Projects as s-expressions — Common Lisp syntax |
+| 3 | `contact.scala` | Contact details as an object — Scala 2 syntax |
+
+Navigating between buffers happens in two ways: clicking a tab in the tab bar, or **scrolling** (scroll down advances to the next buffer; scroll up retreats to the previous one). There is no traditional page scroll within a buffer — each buffer fills the viewport. The sole accent colour is **parme** (light purple). Both a light and a dark theme are defined; the active theme is driven by the user's system preference via `prefers-color-scheme`.
 
 **Stack:** Vue 3 (Composition API) + Vite + plain CSS custom properties (no Tailwind).
 
 ---
 
-## Pages and sections
+## Editor chrome
 
-The site is a single page with three sections and a persistent navigation bar.
-
-| Section | Route anchor | Vue component |
-|---|---|---|
-| Hero | `#hero` | `HeroSection.vue` |
-| Work | `#work` | `WorkSection.vue` |
-| Contact | `#contact` | `ContactSection.vue` |
-
----
-
-## Navigation
-
-The nav is a **sticky mode-line bar** at the top of the viewport. It does not animate or transform on scroll — it stays constant at full width.
+The full viewport is the editor. It is composed of four persistent regions:
 
 ```
-*portfolio*  |  hero.rs            [modified]          Ln 1, Col 1  UTF-8
+┌─────────────────────────────────────────────────────────────┐
+│  TAB BAR       hero.rs   work.lisp   contact.scala          │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  BUFFER CONTENT                                             │
+│  (active buffer fills this area, no inner scroll)          │
+│                                                             │
+├─────────────────────────────────────────────────────────────┤
+│  MODE LINE     buffer name · major mode · line/col · branch │
+├─────────────────────────────────────────────────────────────┤
+│  MINIBUFFER    M-x prompt / contextual hints                │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-Left side: buffer name (`*portfolio*`), separator, current section filename (updates on scroll via `IntersectionObserver`). Each section uses a different language extension: `hero.rs`, `work.lisp`, `contact.scala`.
-Right side: scroll state label and encoding badge.
+### Tab bar
 
-**Responsive:** Below 480px, hide the right-side elements (`[modified]`, `Ln/Col`, `UTF-8`) to prevent overflow. Only the buffer name and current filename remain visible.
+A horizontal strip at the very top of the viewport. Shows all three buffer names. The active tab is styled with `--color-accent`; inactive tabs use `--color-muted`. Clicking a tab switches the active buffer instantly. No underline, no button chrome — plain text tabs separated by thin borders.
 
-Links are plain text, no underline, no button chrome. Active link uses `--color-accent` (parme-600 in light, parme-200 in dark).
+**Component:** `AppTabBar.vue`
+
+### Mode line
+
+A full-width bar below the buffer content area. It is not the navigation element — it is a read-only status display. Content updates whenever the active buffer changes.
+
+```
+  hero.rs   rust-mode         [main]           Ln 1, Col 1  UTF-8
+```
+
+Left side: buffer filename, major mode name. Right side: git branch indicator, line/col, encoding badge.
+
+On screens below **480 px**, hide the right-side elements (branch, Ln/Col, UTF-8).
 
 **Component:** `AppModeline.vue`
 
+### Minibuffer
+
+A single-line strip pinned to the very bottom of the viewport. Displays contextual Emacs-style hints that update per buffer:
+
+| Active buffer | Hint |
+|---|---|
+| `hero.rs` | `C-x b  switch buffer     scroll  next buffer` |
+| `work.lisp` | `C-x b  switch buffer     scroll  next buffer` |
+| `contact.scala` | `C-x b  switch buffer     scroll  prev buffer` |
+
+Background: `--color-minibuf-bg`. Text: `--color-muted` at 12 px.
+
+**Component:** `AppMinibuffer.vue`
+
 ---
 
-## Hero section (Rust)
+## Scroll-based buffer switching
+
+Scrolling is intercepted globally and triggers buffer transitions rather than content scroll. There is no scrollable content within a buffer.
+
+**Behaviour:**
+
+- **Scroll down / swipe up:** advance to the next buffer (`hero` → `work` → `contact`). No-op if already on the last buffer.
+- **Scroll up / swipe down:** retreat to the previous buffer (`contact` → `work` → `hero`). No-op if already on the first buffer.
+
+**Implementation:**
+
+- Listen for `wheel` events on `window` (passive: false, so `preventDefault()` is available).
+- Debounce: ignore subsequent scroll events for **600 ms** after a buffer switch fires. This prevents a single fast scroll from skipping multiple buffers.
+- Touch support: detect `touchstart` / `touchend` delta on the Y axis; same 600 ms debounce.
+- `prefers-reduced-motion`: when the user has reduced motion enabled, buffer switching still works but the entrance animation is skipped (buffer appears instantly).
+
+**Composable:** `useScrollSwitch.js`
+
+Exports: `onScrollNext(cb)`, `onScrollPrev(cb)`, and a `cleanup()` function. Consumed by `App.vue`.
+
+---
+
+## Buffer transitions
+
+When the active buffer changes (via tab click, file tree click, or scroll), the outgoing buffer fades out and the incoming buffer fades in over **200 ms ease-out**. Simultaneously, the tab bar, mode line, and minibuffer update instantly (no transition).
+
+Under `prefers-reduced-motion`, both buffers snap without any transition.
+
+---
+
+## Buffer content
+
+### `hero.rs` — Rust
 
 ```
 1   // hero
 2
 3   let name = "Your Name█";
 4   let role = "software engineer";
-5
-6   [ view work ]   [ contact ]
+5   let bio  = "A short line about what you build or care about.";
+6
+7   [ view work ]   [ contact ]
 ```
 
-- **Language:** Rust. Comments use `//`, variables use `let name =` syntax, string values in double quotes styled with `--color-string`.
-- Line numbers run down the left edge of every section.
-- `//` eyebrow acts as a section label, styled in `--color-comment`.
-- Name is the largest typographic element on the page (H1). The `let name =` prefix is body size in `--color-muted`; only the string value is rendered large.
-- Role line uses `let role =` prefix in `--color-muted`, string value in body size.
-- CTAs are bracket-wrapped text links: `[ view work ]` and `[ contact ]`. No filled buttons.
-- A blinking block cursor (`█`) sits inside the name string, animated with a CSS `step-end` keyframe at 1.1 s.
-- Background: a subtle grid of 1px lines at 40px intervals in `--color-grid` (parme-50 in light, parme-900/20% in dark). No other decoration.
+- Comments use `//`, styled in `--color-comment`.
+- Variable keywords (`let`) are body-size in `--color-muted`. String values are in `--color-string`.
+- Name string is the largest typographic element (`clamp(28px, 5vw, 52px)`, weight 500). The `let name =` prefix remains body size.
+- A blinking block cursor (`█`) sits at the end of the name string, animated with CSS `@keyframes blink { 50% { opacity: 0 } }` at `step-end`, period `1.1 s`. Disabled under `prefers-reduced-motion`.
+- CTAs are bracket-wrapped text links: `[ view work ]` and `[ contact ]`. Clicking `[ view work ]` switches to `work.lisp`; clicking `[ contact ]` switches to `contact.scala`.
+- Background: a subtle grid of 1 px lines at 40 px intervals in `--color-grid`. No other decoration.
+
+**Component:** `HeroBuffer.vue`
 
 ---
 
-## Work section (Common Lisp)
+### `work.lisp` — Common Lisp
 
 ```
 1   ;; selected work
@@ -69,24 +134,28 @@ Links are plain text, no underline, no button chrome. Active link uses `--color-
 3   (defproject "alpha" :tag "web"
 4     "Short description of the project."
 5     :link ("case-study" "https://..."))
+6
+7   (defproject "beta" :tag "api"
+8     "Another short description."
+9     :link ("github" "https://..."))
 ```
 
-- **Language:** Common Lisp. Comments use `;;`, projects are expressed as `(defproject ...)` s-expressions. Keywords (`:tag`, `:link`) are styled in `--color-accent`, string literals in `--color-string`, parentheses in `--color-muted`.
-- Projects are displayed in a 3-column grid (collapses to 1 column below 600 px).
+- Comments use `;;`, styled in `--color-comment`.
+- `defproject` is styled as a function name in `--color-fg`. Keywords (`:tag`, `:link`) use `--color-accent`. String literals use `--color-string`. Parentheses use `--color-muted`.
+- Projects are displayed in a **3-column grid** (collapses to 1 column below 600 px), `repeat(3, 1fr)` with `8 px` gap.
 
-Each project card contains:
+Each project card:
 
 - Header: project name string + `:tag` pill on the right
-- Short description (1-2 lines, muted colour)
+- Description (1-2 lines, `--color-muted`)
 - Arrow link styled as `:link ("label" "url")`
+- Subtle filled background (`--color-card`), thin border, **2 px** corner radius, no shadow
 
-Cards use a very subtle filled background (`--color-card`) with a thin border (see Layout for border spec). Corner radius is 2 px (square-ish, keeping with the terminal aesthetic). No shadow.
-
-**Component:** `WorkSection.vue`, child `ProjectCard.vue`
+**Components:** `WorkBuffer.vue`, `ProjectCard.vue`
 
 ---
 
-## Contact section (Scala 2)
+### `contact.scala` — Scala 2
 
 ```
 1   // let's build something.
@@ -98,22 +167,32 @@ Cards use a very subtle filled background (`--color-card`) with a thin border (s
 7   }
 ```
 
-- **Language:** Scala 2. Comments use `//`, contact info is expressed as an `object Contact` block with `val` declarations. Keywords (`object`, `val`) are styled in `--color-accent`, string values in `--color-string`, braces and `=` in `--color-muted`.
-- Email uses a `mailto:` link. External links (GitHub, LinkedIn) use `target="_blank" rel="noopener noreferrer"`.
+- Comments use `//`, styled in `--color-comment`.
+- Keywords (`object`, `val`) are styled in `--color-accent`. String values use `--color-string`. Braces and `=` use `--color-muted`.
+- `email` uses a `mailto:` link. `github` and `linkedin` use `target="_blank" rel="noopener noreferrer"`.
 
-A minibuffer strip sits at the bottom of the section:
+**Component:** `ContactBuffer.vue`
 
-```
-scala>  navigate  [ hero  work  contact ]
-```
+---
 
-**Component:** `ContactSection.vue`
+## Line numbers
+
+Every buffer renders line numbers in a fixed **34 px** left column, separated from the content by a **24 px** gutter. Numbers are 11 px, `--color-ln`.
+
+**Component:** `LineNumbers.vue`
+
+Props:
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `start` | `Number` | `1` | First line number |
+| `count` | `Number` | required | How many lines to render |
 
 ---
 
 ## Colour tokens
 
-All colours are defined as CSS custom properties on `:root` and overridden inside `[data-theme="dark"]`. Vue sets the attribute on `<html>` by watching `window.matchMedia('(prefers-color-scheme: dark)')`.
+All colours are CSS custom properties on `:root`, overridden inside `[data-theme="dark"]`. `useTheme.js` sets `document.documentElement.dataset.theme` by watching `window.matchMedia('(prefers-color-scheme: dark)')`.
 
 ### Parme ramp (shared)
 
@@ -167,17 +246,20 @@ All colours are defined as CSS custom properties on `:root` and overridden insid
 
 ## Typography
 
-**Font:** Fira Code (Google Fonts, weights 400 and 500 only, loaded with `display=swap`). Every element on the site uses this font -- there is no fallback to a sans-serif. Fallback stack: `'Fira Code', 'Courier New', monospace`.
+**Font:** Fira Code (Google Fonts, weights 400 and 500 only, `display=swap`). Every element uses this font — no fallback to a sans-serif.
+
+Fallback stack: `'Fira Code', 'Courier New', monospace`.
 
 | Role | Size | Weight | Colour token |
 |---|---|---|---|
 | Name (H1) | `clamp(28px, 5vw, 52px)` | 500 | `--color-fg` |
-| Section label (`;;`) | 13 px | 400 | `--color-comment` |
+| Section label (`//`, `;;`) | 13 px | 400 | `--color-comment` |
 | Body | 15 px | 400 | `--color-fg` |
-| Muted / role | 13 px | 400 | `--color-muted` |
+| Muted / prefixes | 13 px | 400 | `--color-muted` |
 | Line numbers | 11 px | 400 | `--color-ln` |
 | Tag labels | 10 px | 400 | `--color-accent` |
 | Accent links | 13 px | 400 | `--color-accent` |
+| Minibuffer | 12 px | 400 | `--color-muted` |
 
 Line height: `1.65` throughout. No font size below 11 px.
 
@@ -185,22 +267,21 @@ Line height: `1.65` throughout. No font size below 11 px.
 
 ## Layout and spacing
 
-- Max content width: **960 px**, centred.
-- Outer layout: CSS grid with a **34 px** fixed line-number column and a fluid content column, **24 px** gutter between them.
-- Section vertical padding: **120 px** top and bottom (reduced to **64 px** below 600 px).
-- Project grid: `repeat(3, 1fr)` with `8 px` gap. Breakpoint to 1 column at `600 px`.
-- Corner radius: **2 px** on cards and tags, **4 px** on the mode-line bar.
-- All borders: `1px solid var(--color-border)`. On retina displays (`min-resolution: 2dppx`), use `0.5px` for a thinner hairline.
+- The editor fills **100vw × 100vh** with no outer scroll.
+- Layout: CSS grid — line-number column (34 px) + 24 px gutter + fluid content column, all within the buffer area between the tab bar and mode line.
+- Buffer content area: vertically centred within its available space (between tab bar and mode line), with **80 px** top/bottom padding (reduced to **48 px** below 600 px).
+- Project grid: `repeat(3, 1fr)` with `8 px` gap, collapses to 1 column at `600 px`.
+- Corner radius: **2 px** on cards and tags, **4 px** on the tab bar and mode line.
+- All borders: `1px solid var(--color-border)`. On retina (`min-resolution: 2dppx`): `0.5px`.
 - No box shadows. No gradients.
 
 ---
 
 ## Motion
 
-- **Scroll entrance:** Sections fade up on entering the viewport. Implementation: `IntersectionObserver` adds an `.is-visible` class; CSS handles `opacity 0 -> 1` and `translateY(12px) -> 0` over `280 ms ease-out`.
-- **Cursor blink:** CSS `@keyframes blink` at `step-end`, period `1.1 s`, on the hero name cursor element.
-- **Mode-line current section:** updates instantly on scroll (no transition) via `IntersectionObserver`.
-- The mode-line observer (`useActiveSection.js`) and the scroll-entrance observer are separate instances with independent thresholds.
+- **Buffer transition:** outgoing buffer `opacity 1 → 0`, incoming buffer `opacity 0 → 1`, both over `200 ms ease-out`. Skipped under `prefers-reduced-motion`.
+- **Cursor blink:** CSS `@keyframes blink` at `step-end`, period `1.1 s`. Disabled under `prefers-reduced-motion`.
+- **Scroll debounce:** 600 ms lock after each buffer switch, preventing rapid skipping.
 - No other animation.
 
 ---
@@ -210,18 +291,20 @@ Line height: `1.65` throughout. No font size below 11 px.
 ```
 src/
   assets/
-    main.css          # CSS custom properties, reset, base styles
+    main.css              # CSS custom properties, reset, base styles
   components/
-    AppModeline.vue   # Sticky nav / mode-line bar
-    HeroSection.vue
-    WorkSection.vue
-    ProjectCard.vue
-    ContactSection.vue
-    LineNumbers.vue   # Reusable line number column
+    AppTabBar.vue         # Horizontal buffer tab strip
+    AppModeline.vue       # Status bar below buffer content
+    AppMinibuffer.vue     # Bottom hint strip
+    HeroBuffer.vue        # hero.rs content
+    WorkBuffer.vue        # work.lisp content
+    ContactBuffer.vue     # contact.scala content
+    ProjectCard.vue       # Single project card for WorkBuffer
+    LineNumbers.vue       # Reusable line number column
   composables/
-    useTheme.js       # Watches prefers-color-scheme, sets data-theme on <html>
-    useActiveSection.js  # IntersectionObserver, tracks current section for mode-line
-  App.vue
+    useTheme.js           # Watches prefers-color-scheme, sets data-theme on <html>
+    useScrollSwitch.js    # Intercepts wheel/touch events, emits next/prev buffer
+  App.vue                 # Owns activeBuffer ref, wires tab/tree/scroll together
   main.js
 ```
 
@@ -229,22 +312,13 @@ src/
 
 ## Component API notes
 
-### `LineNumbers.vue`
-
-Props:
-
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `start` | `Number` | `1` | First line number to display |
-| `count` | `Number` | (required) | How many line numbers to render |
-
 ### `ProjectCard.vue`
 
 Props:
 
 | Prop | Type | Description |
 |---|---|---|
-| `name` | `String` | Project slug, displayed as `[ name ]` |
+| `name` | `String` | Project slug, displayed as `"name"` |
 | `tag` | `String` | Short tag: `web`, `api`, `cli`, etc. |
 | `description` | `String` | One to two sentence description |
 | `linkLabel` | `String` | Arrow link text: `case-study`, `github`, `demo` |
@@ -252,21 +326,30 @@ Props:
 
 ### `useTheme.js`
 
-Watches `window.matchMedia('(prefers-color-scheme: dark)')` and sets `document.documentElement.dataset.theme` to `'light'` or `'dark'`. CSS custom properties on `:root` define the light theme by default; dark overrides are scoped to `[data-theme="dark"]`. If `matchMedia` is unavailable, the light theme applies automatically. No user-toggle in v1.
+Watches `window.matchMedia('(prefers-color-scheme: dark)')` and sets `document.documentElement.dataset.theme` to `'light'` or `'dark'`. If `matchMedia` is unavailable, the light theme applies. No user-toggle in v1.
 
-### `useActiveSection.js`
+### `useScrollSwitch.js`
 
-Uses `IntersectionObserver` on `#hero`, `#work`, and `#contact`. Exports a `activeSection` ref consumed by `AppModeline.vue` to update the filename label.
+Attaches `wheel` (non-passive) and `touchstart`/`touchend` listeners to `window`. Exports:
+
+| Export | Type | Description |
+|---|---|---|
+| `onScrollNext` | `(cb: () => void) => void` | Register callback for scroll-down / swipe-up |
+| `onScrollPrev` | `(cb: () => void) => void` | Register callback for scroll-up / swipe-down |
+| `cleanup` | `() => void` | Remove all listeners (call in `onUnmounted`) |
+
+A 600 ms debounce lock prevents multiple firings from a single scroll gesture. Both callbacks are no-ops if the caller has not registered a handler.
 
 ---
 
 ## Accessibility
 
-- All colour pairs meet WCAG AA contrast against their respective backgrounds.
-- The blinking cursor respects `prefers-reduced-motion`: the animation is disabled via `@media (prefers-reduced-motion: reduce)`.
-- Scroll entrance animations are also disabled under `prefers-reduced-motion`.
-- Navigation links are standard `<a>` elements with descriptive text.
-- Section headings use correct heading hierarchy (`h1` for name, `h2` for section labels).
+- All colour pairs meet WCAG AA contrast against their backgrounds.
+- The blinking cursor respects `prefers-reduced-motion` (animation disabled).
+- Buffer transitions respect `prefers-reduced-motion` (instant swap).
+- Navigation elements (tabs, file tree links) are standard `<a>` or `<button>` elements with descriptive accessible labels.
+- Heading hierarchy: `h1` for the name, `h2` for section labels (`// hero`, `;; selected work`, etc.).
+- Scroll hijacking is the primary navigation mechanism; keyboard users can use Tab to focus tabs and Enter/Space to switch buffers.
 
 ---
 
@@ -277,3 +360,4 @@ Uses `IntersectionObserver` on `#hero`, `#work`, and `#contact`. Exports a `acti
 - Project filtering
 - Contact form (links only)
 - i18n
+- Manual theme toggle
