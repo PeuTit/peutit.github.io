@@ -1,16 +1,629 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
-    <title>*portfolio*</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+<meta charset="utf-8" />
+<title>Titouan — GNU Emacs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Theme tokens ---------- */
+  :root[data-theme="dark"] {
+    --bg:          #1a1823;
+    --bg-2:        #211e2c;
+    --bg-3:        #15131c;
+    --bg-modeline: #2a2536;
+    --bg-gutter:   #1a1823;
+    --bg-menu:     #15131c;
+    --fg:          #d8d4e0;
+    --fg-dim:      #7a7489;
+    --fg-dimmer:   #514b5e;
+    --fg-line:     #3a3548;
+    --fg-gutter:   #4a4458;
+    --fg-region:   #352e4a;
+    --border:      #2d2838;
+
+    /* Monochrome syntax */
+    --s-keyword:   #d8d4e0;     /* bold fg    */
+    --s-type:      #b6b1c4;
+    --s-string:    #9a94a8;     /* muted grey */
+    --s-comment:   #5d5670;     /* italic dim */
+    --s-number:    #c1bcd1;
+    --s-fn:        #e8e4f0;     /* brightest  */
+    --s-punct:     #6a6478;
+    --s-macro:     #a7a1b8;
+    --s-const:     #c8c3d8;
+
+    /* Parme (accent #1 — light violet) */
+    --parme:       #c9b6e4;
+    --parme-bright:#d9c9f0;
+    --parme-dim:   #8a7ca8;
+    --parme-glow:  rgba(201,182,228,.18);
+    --parme-region:rgba(201,182,228,.12);
+
+    --shadow: 0 0 0 1px rgba(201,182,228,.08), 0 30px 80px -20px rgba(0,0,0,.65);
+  }
+  :root[data-theme="light"] {
+    --bg:          #f6f3ec;        /* classic emacs cream */
+    --bg-2:        #ebe7dd;
+    --bg-3:        #e0dbce;
+    --bg-modeline: #ded8c8;
+    --bg-gutter:   #f6f3ec;
+    --bg-menu:     #ebe7dd;
+    --fg:          #1e1a2a;
+    --fg-dim:      #5c5568;
+    --fg-dimmer:   #8a8496;
+    --fg-line:     #d6d0c0;
+    --fg-gutter:   #a8a294;
+    --fg-region:   #e4dff0;
+    --border:      #cfc9bb;
+
+    --s-keyword:   #1e1a2a;
+    --s-type:      #4a4458;
+    --s-string:    #6b6478;
+    --s-comment:   #9a9488;
+    --s-number:    #2e2838;
+    --s-fn:        #0f0d18;
+    --s-punct:     #7a7484;
+    --s-macro:     #3d3748;
+    --s-const:     #2a2438;
+
+    --parme:       #7856a8;
+    --parme-bright:#5d3d8c;
+    --parme-dim:   #a893c4;
+    --parme-glow:  rgba(120,86,168,.16);
+    --parme-region:rgba(120,86,168,.10);
+
+    --shadow: 0 0 0 1px rgba(120,86,168,.06), 0 20px 60px -20px rgba(0,0,0,.22);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    background: var(--bg-3);
+    color: var(--fg);
+    font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-feature-settings: "calt" 1, "liga" 1;
+    font-size: 13px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    padding: 16px;
+    gap: 0;
+  }
+
+  /* ---------- Outer frame (the emacs "window") ---------- */
+  .frame {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    min-height: calc(100vh - 32px);
+  }
+
+  /* ---------- Menu bar ---------- */
+  .menubar {
+    display: flex;
+    align-items: center;
+    background: var(--bg-menu);
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    height: 28px;
+    gap: 2px;
+    user-select: none;
+  }
+  .menubar .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding-right: 12px;
+    margin-right: 4px;
+    border-right: 1px solid var(--border);
+    height: 100%;
+    color: var(--parme);
+  }
+  .menubar .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--parme);
+    box-shadow: 0 0 0 3px var(--parme-glow);
+  }
+  .menubar .brand-text {
+    font-size: 11px; letter-spacing: .06em;
+    color: var(--fg-dim);
+  }
+  .menu-item {
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--fg);
+    border-radius: 3px;
+    cursor: default;
+  }
+  .menu-item:hover { background: var(--fg-region); }
+  .menu-item u { text-decoration-color: var(--parme); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .menu-spacer { flex: 1; }
+  .theme-toggle {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--fg-dim);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .theme-toggle:hover { color: var(--parme); border-color: var(--parme-dim); }
+  .theme-toggle .sw {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--parme);
+  }
+
+  /* ---------- Split layout ---------- */
+  .splits {
+    display: grid;
+    grid-template-columns: 1fr 1px 1.1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .col-left {
+    display: grid;
+    grid-template-rows: 1fr 1px 1fr;
+    min-height: 0;
+  }
+  .v-divider, .h-divider {
+    background: var(--border);
+  }
+
+  /* ---------- Window (buffer + header + modeline) ---------- */
+  .window {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 0;
+    background: var(--bg);
+  }
+  .win-header {
+    /* we skip per-window headers — tabs would be here in a tabbed setup.
+       instead, buffer name goes in modeline. */
+    display: none;
+  }
+
+  .buffer {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    min-height: 0;
+    overflow: auto;
+    background: var(--bg);
+  }
+  .buffer::-webkit-scrollbar { width: 10px; height: 10px; }
+  .buffer::-webkit-scrollbar-track { background: transparent; }
+  .buffer::-webkit-scrollbar-thumb {
+    background: var(--fg-line);
+    border-radius: 10px;
+    border: 2px solid var(--bg);
+  }
+
+  /* Line number gutter */
+  .gutter {
+    background: var(--bg-gutter);
+    color: var(--fg-gutter);
+    padding: 10px 10px 18px 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    line-height: 1.7;
+    user-select: none;
+    border-right: 1px solid var(--border);
+    white-space: pre;
+  }
+  .code {
+    padding: 10px 14px 18px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre;
+    tab-size: 2;
+    color: var(--fg);
+  }
+  .code .row { display: block; }
+  .code .row.current {
+    background: var(--parme-region);
+    box-shadow: inset 2px 0 0 var(--parme);
+  }
+
+  /* ---------- Modeline ---------- */
+  .modeline {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    background: var(--bg-modeline);
+    border-top: 1px solid var(--border);
+    color: var(--fg-dim);
+    font-size: 11px;
+    padding: 0 8px;
+    gap: 10px;
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .modeline.focused {
+    background: linear-gradient(180deg, var(--bg-modeline), var(--bg-modeline));
+    color: var(--fg);
+  }
+  .modeline .ml-mark {
+    color: var(--parme);
+    letter-spacing: .1em;
+  }
+  .modeline .ml-buffer {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .modeline .ml-sep {
+    color: var(--fg-dimmer);
+  }
+  .modeline .ml-mode {
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--parme);
+    background: var(--parme-glow);
+    font-size: 10px;
+  }
+  .modeline .spacer { flex: 1; }
+  .modeline .ml-dim { color: var(--fg-dimmer); }
+
+  /* ---------- Minibuffer (bottom of frame) ---------- */
+  .minibuffer {
+    height: 22px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    color: var(--fg-dim);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .minibuffer .prompt { color: var(--parme); margin-right: 8px; }
+  .minibuffer .cursor {
+    display: inline-block;
+    width: 7px; height: 13px;
+    background: var(--parme);
+    margin-left: 4px;
+    animation: blink 1.1s steps(1) infinite;
+    vertical-align: -2px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- Syntax coloring (monochrome + parme for emphasis) ---------- */
+  .kw   { color: var(--s-keyword); font-weight: 600; }
+  .ty   { color: var(--s-type); }
+  .str  { color: var(--s-string); }
+  .com  { color: var(--s-comment); font-style: italic; }
+  .num  { color: var(--s-number); }
+  .fn   { color: var(--s-fn); font-weight: 500; }
+  .p    { color: var(--s-punct); }
+  .mac  { color: var(--s-macro); font-weight: 500; }
+  .cst  { color: var(--s-const); }
+  .nm   { color: var(--fg); }
+  .at   { color: var(--parme); }            /* parme accent for attrs / annotations / important */
+  .hl   { color: var(--parme-bright); font-weight: 600; }
+  .lnk  { color: var(--parme); text-decoration: underline; text-decoration-color: var(--parme-dim); text-underline-offset: 3px; }
+  .doc  { color: var(--fg-dim); font-style: italic; }
+
+  /* Selection */
+  ::selection { background: var(--parme-region); color: var(--fg); }
+
+  /* Small-screen graceful stack */
+  @media (max-width: 900px) {
+    .splits { grid-template-columns: 1fr; grid-template-rows: 1fr 1px 1fr 1px 1fr; }
+    .v-divider { display: block; height: 1px; }
+    .col-left { display: contents; }
+  }
+
+  /* Ensure the frame fits viewport and inner buffers scroll */
+  html, body { overflow: hidden; }
+  @media (max-width: 900px) {
+    html, body { overflow: auto; }
+    .frame { min-height: calc(100vh - 32px); }
+  }
+</style>
+</head>
+<body>
+  <div class="frame" role="application" aria-label="Emacs-style portfolio">
+
+    <!-- ===== Menu bar ===== -->
+    <div class="menubar" role="menubar">
+      <div class="brand" aria-hidden="true">
+        <span class="brand-dot"></span>
+        <span class="brand-text">GNU&nbsp;Emacs&nbsp;— portfolio.el</span>
+      </div>
+      <div class="menu-item"><u>F</u>ile</div>
+      <div class="menu-item"><u>E</u>dit</div>
+      <div class="menu-item"><u>O</u>ptions</div>
+      <div class="menu-item"><u>B</u>uffers</div>
+      <div class="menu-item"><u>T</u>ools</div>
+      <div class="menu-item"><u>H</u>elp</div>
+      <div class="menu-spacer"></div>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <span class="sw" id="themeSw"></span>
+        <span id="themeLabel">modus-vivendi</span>
+      </button>
+    </div>
+
+    <!-- ===== Splits ===== -->
+    <div class="splits">
+
+      <!-- ========== LEFT COLUMN ========== -->
+      <div class="col-left">
+
+        <!-- === hero.rs (top-left) === -->
+        <section class="window" aria-label="hero.rs buffer">
+          <div class="buffer" id="buf-hero">
+            <pre class="gutter" aria-hidden="true"></pre>
+<pre class="code" data-lang="rust">
+<span class="row"><span class="com">//! hero.rs — whoami</span></span>
+<span class="row"><span class="com">//! ————————————————————————————————————————</span></span>
+<span class="row"></span>
+<span class="row"><span class="kw">use</span> <span class="ty">std</span><span class="p">::</span>{<span class="ty">time</span><span class="p">::</span><span class="ty">Duration</span>, <span class="ty">fmt</span>}<span class="p">;</span></span>
+<span class="row"></span>
+<span class="row"><span class="at">#[derive(Debug, Clone)]</span></span>
+<span class="row"><span class="kw">pub struct</span> <span class="ty">Engineer</span> {</span>
+<span class="row">    <span class="kw">pub</span> name<span class="p">:</span>     <span class="ty">&amp;'static str</span><span class="p">,</span></span>
+<span class="row">    <span class="kw">pub</span> role<span class="p">:</span>     <span class="ty">&amp;'static str</span><span class="p">,</span></span>
+<span class="row">    <span class="kw">pub</span> based_in<span class="p">:</span> <span class="ty">&amp;'static str</span><span class="p">,</span></span>
+<span class="row">    <span class="kw">pub</span> stack<span class="p">:</span>    <span class="ty">Vec</span><span class="p">&lt;</span><span class="ty">&amp;'static str</span><span class="p">&gt;,</span></span>
+<span class="row">    <span class="kw">pub</span> since<span class="p">:</span>    <span class="ty">u16</span><span class="p">,</span>  <span class="com">// year</span></span>
+<span class="row">}</span>
+<span class="row"></span>
+<span class="row"><span class="kw">impl</span> <span class="ty">Engineer</span> {</span>
+<span class="row">    <span class="kw">pub fn</span> <span class="fn">me</span>() <span class="p">-&gt;</span> <span class="ty">Self</span> {</span>
+<span class="row">        <span class="ty">Self</span> {</span>
+<span class="row">            name<span class="p">:</span>     <span class="str">"Titouan"</span><span class="p">,</span></span>
+<span class="row">            role<span class="p">:</span>     <span class="str">"Software Engineer"</span><span class="p">,</span></span>
+<span class="row">            based_in<span class="p">:</span> <span class="str">"somewhere with good coffee"</span><span class="p">,</span></span>
+<span class="row">            stack<span class="p">:</span>    <span class="mac">vec!</span>[<span class="str">"Rust"</span>, <span class="str">"Scala"</span>, <span class="str">"Common Lisp"</span>, <span class="str">"Emacs"</span>]<span class="p">,</span></span>
+<span class="row">            since<span class="p">:</span>    <span class="num">2018</span><span class="p">,</span></span>
+<span class="row">        }</span>
+<span class="row">    }</span>
+<span class="row"></span>
+<span class="row">    <span class="com">/// A one-line pitch, because elevators demand it.</span></span>
+<span class="row">    <span class="kw">pub fn</span> <span class="fn">pitch</span>(<span class="p">&amp;</span><span class="kw">self</span>) <span class="p">-&gt;</span> <span class="ty">String</span> {</span>
+<span class="row">        <span class="mac">format!</span>(</span>
+<span class="row">            <span class="str">"I build </span><span class="hl">small, sharp tools</span><span class="str"> — CLIs, parsers,</span></span>
+<span class="row"><span class="str">             test frameworks — that respect your time."</span></span>
+<span class="row">        )</span>
+<span class="row">    }</span>
+<span class="row"></span>
+<span class="row">    <span class="kw">pub fn</span> <span class="fn">values</span>() <span class="p">-&gt;</span> [<span class="ty">&amp;'static str</span><span class="p">;</span> <span class="num">3</span>] {</span>
+<span class="row">        [<span class="str">"correctness"</span>, <span class="str">"clarity"</span>, <span class="str">"calm"</span>]</span>
+<span class="row">    }</span>
+<span class="row"></span>
+<span class="row">    <span class="kw">pub fn</span> <span class="fn">working_on</span>() <span class="p">-&gt;</span> <span class="ty">&amp;'static str</span> {</span>
+<span class="row">        <span class="str">"parsers, type systems, and tiny DSLs"</span></span>
+<span class="row">    }</span>
+<span class="row">}</span>
+<span class="row"></span>
+<span class="row"><span class="kw">fn</span> <span class="fn">main</span>() {</span>
+<span class="row">    <span class="kw">let</span> me <span class="p">=</span> <span class="ty">Engineer</span><span class="p">::</span><span class="fn">me</span>()<span class="p">;</span></span>
+<span class="row">    <span class="mac">println!</span>(<span class="str">"hello, I'm {}."</span>, me.name)<span class="p">;</span>  <span class="com">// 👋</span></span>
+<span class="row">}</span>
+</pre>
+          </div>
+          <div class="modeline focused" aria-label="hero mode line">
+            <span class="ml-mark">U:**-</span>
+            <span class="ml-buffer">hero.rs</span>
+            <span class="ml-sep">·</span>
+            <span>(Rust)</span>
+            <span class="ml-sep">·</span>
+            <span class="ml-mode">rustic</span>
+            <span class="spacer"></span>
+            <span>L1</span>
+            <span class="ml-sep">·</span>
+            <span>All</span>
+            <span class="ml-sep">·</span>
+            <span class="ml-dim">UTF-8 LF</span>
+          </div>
+        </section>
+
+        <div class="h-divider" aria-hidden="true"></div>
+
+        <!-- === contact.scala (bottom-left) === -->
+        <section class="window" aria-label="contact.scala buffer">
+          <div class="buffer" id="buf-contact">
+            <pre class="gutter" aria-hidden="true"></pre>
+<pre class="code" data-lang="scala">
+<span class="row"><span class="com">/* contact.scala — how to reach me</span></span>
+<span class="row"><span class="com"> * ——————————————————————————————— */</span></span>
+<span class="row"></span>
+<span class="row"><span class="kw">package</span> <span class="nm">me</span><span class="p">.</span><span class="nm">titouan</span></span>
+<span class="row"></span>
+<span class="row"><span class="kw">sealed trait</span> <span class="ty">Channel</span></span>
+<span class="row"><span class="kw">object</span> <span class="ty">Channel</span> {</span>
+<span class="row">  <span class="kw">case class</span> <span class="ty">Email</span>(addr<span class="p">:</span> <span class="ty">String</span>)        <span class="kw">extends</span> <span class="ty">Channel</span></span>
+<span class="row">  <span class="kw">case class</span> <span class="ty">Git</span>(url<span class="p">:</span> <span class="ty">String</span>)            <span class="kw">extends</span> <span class="ty">Channel</span></span>
+<span class="row">  <span class="kw">case class</span> <span class="ty">Social</span>(handle<span class="p">:</span> <span class="ty">String</span>)       <span class="kw">extends</span> <span class="ty">Channel</span></span>
+<span class="row">  <span class="kw">case object</span> <span class="ty">Carrier</span>Pigeon              <span class="kw">extends</span> <span class="ty">Channel</span></span>
+<span class="row">}</span>
+<span class="row"></span>
+<span class="row"><span class="kw">object</span> <span class="ty">Contact</span> {</span>
+<span class="row">  <span class="kw">import</span> <span class="ty">Channel</span><span class="p">.</span>_</span>
+<span class="row"></span>
+<span class="row">  <span class="kw">val</span> channels<span class="p">:</span> <span class="ty">List</span>[<span class="ty">Channel</span>] <span class="p">=</span> <span class="ty">List</span>(</span>
+<span class="row">    <span class="ty">Email</span> (<span class="lnk">"<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="72061b061d07131c32170a131f021e175c161704">[email&#160;protected]</a>"</span>)<span class="p">,</span></span>
+<span class="row">    <span class="ty">Git</span>   (<span class="lnk">"github.com/titouan"</span>)<span class="p">,</span></span>
+<span class="row">    <span class="ty">Git</span>   (<span class="lnk">"sr.ht/~titouan"</span>)<span class="p">,</span></span>
+<span class="row">    <span class="ty">Social</span>(<span class="lnk">"@<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="4b3f223f243e2a250b262e393d2e2227272e38653f243c25">[email&#160;protected]</a>"</span>)<span class="p">,</span></span>
+<span class="row">    <span class="ty">Social</span>(<span class="lnk">"linkedin.com/in/titouan"</span>)<span class="p">,</span></span>
+<span class="row">    <span class="ty">Carrier</span><span class="ty">Pigeon</span></span>
+<span class="row">  )</span>
+<span class="row"></span>
+<span class="row">  <span class="kw">def</span> <span class="fn">availability</span>()<span class="p">:</span> <span class="ty">String</span> <span class="p">=</span> <span class="str">"open to </span><span class="hl">interesting</span><span class="str"> problems"</span></span>
+<span class="row">  <span class="kw">def</span> <span class="fn">timezone</span>()<span class="p">:</span>     <span class="ty">String</span> <span class="p">=</span> <span class="str">"CET · async-friendly"</span></span>
+<span class="row">  <span class="kw">def</span> <span class="fn">preferred</span>()<span class="p">:</span>    <span class="ty">Channel</span> <span class="p">=</span> <span class="ty">Email</span>(<span class="str">"<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7a0e130e150f1b143a1f021b170a161f541e1f0c">[email&#160;protected]</a>"</span>)</span>
+<span class="row">}</span>
+<span class="row"></span>
+<span class="row"><span class="com">// `sbt run` and say hello.</span></span>
+</pre>
+          </div>
+          <div class="modeline" aria-label="contact mode line">
+            <span class="ml-mark">U:---</span>
+            <span class="ml-buffer">contact.scala</span>
+            <span class="ml-sep">·</span>
+            <span>(Scala)</span>
+            <span class="ml-sep">·</span>
+            <span class="ml-mode">scala-mode</span>
+            <span class="spacer"></span>
+            <span>L1</span>
+            <span class="ml-sep">·</span>
+            <span>All</span>
+            <span class="ml-sep">·</span>
+            <span class="ml-dim">UTF-8 LF</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="v-divider" aria-hidden="true"></div>
+
+      <!-- ========== RIGHT COLUMN — projects.lisp ========== -->
+      <section class="window" aria-label="projects.lisp buffer">
+        <div class="buffer" id="buf-projects">
+          <pre class="gutter" aria-hidden="true"></pre>
+<pre class="code" data-lang="lisp">
+<span class="row"><span class="com">;;; projects.lisp --- things I've shipped       -*- lexical-binding: t; -*-</span></span>
+<span class="row"><span class="com">;;; —————————————————————————————————————————————————————————————————————</span></span>
+<span class="row"></span>
+<span class="row"><span class="p">(</span><span class="kw">defpackage</span> <span class="p">:</span><span class="ty">portfolio</span></span>
+<span class="row">  <span class="p">(:</span>use <span class="p">:</span>cl<span class="p">)</span></span>
+<span class="row">  <span class="p">(:</span>export <span class="p">:</span>projects <span class="p">:</span>featured<span class="p">))</span></span>
+<span class="row"></span>
+<span class="row"><span class="p">(</span><span class="kw">in-package</span> <span class="p">:</span><span class="ty">portfolio</span><span class="p">)</span></span>
+<span class="row"></span>
+<span class="row"><span class="p">(</span><span class="kw">defparameter</span> <span class="cst">*projects*</span></span>
+<span class="row">  <span class="p">&apos;(</span></span>
+<span class="row"><span class="row"></span>   <span class="com">;; ── 01 ───────────────────────────────────────────────────</span></span>
+<span class="row">   <span class="p">(:</span>id        <span class="num">01</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"parenscope"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"a </span><span class="hl">test framework</span><span class="str"> for Common Lisp"</span></span>
+<span class="row">    <span class="p">:</span>lang      <span class="at">:common-lisp</span></span>
+<span class="row">    <span class="p">:</span>status    <span class="at">:active</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2024</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"Macro-driven suites with readable</span></span>
+<span class="row"><span class="str">                diagnostics and zero dependencies.</span></span>
+<span class="row"><span class="str">                Composable fixtures, generative cases,</span></span>
+<span class="row"><span class="str">                and terminal output that gets out of</span></span>
+<span class="row"><span class="str">                the way."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"lisp"</span> <span class="str">"tdd"</span> <span class="str">"macros"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/parenscope"</span><span class="p">)</span></span>
+<span class="row"></span>
+<span class="row">   <span class="com">;; ── 02 ───────────────────────────────────────────────────</span></span>
+<span class="row">   <span class="p">(:</span>id        <span class="num">02</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"bankscroll"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"parse the messy CSVs your </span><span class="hl">bank</span><span class="str"> sends you"</span></span>
+<span class="row">    <span class="p">:</span>lang      <span class="at">:scala</span></span>
+<span class="row">    <span class="p">:</span>status    <span class="at">:maintained</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2023</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"A CLI that normalises statements from</span></span>
+<span class="row"><span class="str">                a dozen banks into a single ledger.</span></span>
+<span class="row"><span class="str">                Pluggable dialects, deterministic</span></span>
+<span class="row"><span class="str">                output, and no cloud anything."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"scala"</span> <span class="str">"cli"</span> <span class="str">"finance"</span> <span class="str">"csv"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/bankscroll"</span><span class="p">)</span></span>
+<span class="row"></span>
+<span class="row">   <span class="com">;; ── 03 ───────────────────────────────────────────────────</span></span>
+<span class="row">   <span class="p">(:</span>id        <span class="num">03</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"weeksy"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"define &amp; track </span><span class="hl">weekly budgets</span><span class="str"> from the terminal"</span></span>
+<span class="row">    <span class="p">:</span>lang      <span class="at">:rust</span></span>
+<span class="row">    <span class="p">:</span>status    <span class="at">:active</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2025</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"Split a month into ISO-weeks, allocate</span></span>
+<span class="row"><span class="str">                envelopes, and reconcile against a</span></span>
+<span class="row"><span class="str">                ledger. TOML-first, scriptable,</span></span>
+<span class="row"><span class="str">                completely offline."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"rust"</span> <span class="str">"cli"</span> <span class="str">"budgeting"</span> <span class="str">"toml"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/weeksy"</span><span class="p">)))</span></span>
+<span class="row"></span>
+<span class="row"><span class="p">(</span><span class="kw">defun</span> <span class="fn">featured</span> <span class="p">()</span></span>
+<span class="row">  <span class="doc">"Return the currently featured project."</span></span>
+<span class="row">  <span class="p">(</span><span class="fn">find</span> <span class="num">03</span> <span class="cst">*projects*</span> <span class="p">:</span>key <span class="p">(</span><span class="fn">lambda</span> <span class="p">(</span>p<span class="p">) (</span><span class="fn">getf</span> p <span class="p">:</span>id<span class="p">))))</span></span>
+<span class="row"></span>
+<span class="row"><span class="p">(</span><span class="kw">defun</span> <span class="fn">by-language</span> <span class="p">(</span>lang<span class="p">)</span></span>
+<span class="row">  <span class="doc">"All projects written in LANG."</span></span>
+<span class="row">  <span class="p">(</span><span class="fn">remove-if-not</span></span>
+<span class="row">    <span class="p">(</span><span class="fn">lambda</span> <span class="p">(</span>p<span class="p">) (</span><span class="fn">eq</span> <span class="p">(</span><span class="fn">getf</span> p <span class="p">:</span>lang<span class="p">)</span> lang<span class="p">))</span></span>
+<span class="row">    <span class="cst">*projects*</span><span class="p">))</span></span>
+<span class="row"></span>
+<span class="row"><span class="com">;; (featured) ; =&gt; weeksy</span></span>
+<span class="row"><span class="com">;; C-x C-e to evaluate.</span></span>
+</pre>
+        </div>
+        <div class="modeline" aria-label="projects mode line">
+          <span class="ml-mark">U:---</span>
+          <span class="ml-buffer">projects.lisp</span>
+          <span class="ml-sep">·</span>
+          <span>(Lisp)</span>
+          <span class="ml-sep">·</span>
+          <span class="ml-mode">slime</span>
+          <span class="spacer"></span>
+          <span>3 projects</span>
+          <span class="ml-sep">·</span>
+          <span>L1</span>
+          <span class="ml-sep">·</span>
+          <span>All</span>
+          <span class="ml-sep">·</span>
+          <span class="ml-dim">UTF-8 LF</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== Minibuffer ===== -->
+    <div class="minibuffer" role="status" aria-live="polite">
+      <span class="prompt">M-x</span>
+      <span id="mbText">welcome — <span class="at">C-x o</span> to switch windows · <span class="at">C-h t</span> for tutorial</span>
+      <span class="cursor" aria-hidden="true"></span>
+    </div>
+  </div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // ----- Theme toggle -----
+  (function () {
+    const root = document.documentElement;
+    const saved = localStorage.getItem('portfolio-theme') || 'dark';
+    root.setAttribute('data-theme', saved);
+    const btn = document.getElementById('themeToggle');
+    const label = document.getElementById('themeLabel');
+    const sync = () => {
+      const t = root.getAttribute('data-theme');
+      label.textContent = t === 'dark' ? 'modus-vivendi' : 'modus-operandi';
+    };
+    sync();
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('portfolio-theme', next);
+      sync();
+    });
+  })();
+
+  // ----- Populate line-number gutters -----
+  (function () {
+    document.querySelectorAll('.buffer').forEach(buf => {
+      const code = buf.querySelector('.code');
+      const gutter = buf.querySelector('.gutter');
+      if (!code || !gutter) return;
+      const rows = code.querySelectorAll('.row').length;
+      const lines = [];
+      for (let i = 1; i <= rows; i++) lines.push(String(i).padStart(2, ' '));
+      gutter.textContent = lines.join('\n');
+    });
+  })();
+</script>
+</body>
 </html>
