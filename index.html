@@ -170,11 +170,11 @@
   /* ---------- Split layout ---------- */
   .splits {
     display: grid;
-    grid-template-columns: 1fr 1px 1.1fr;
+    grid-template-columns: 1fr 1px 1.6fr;
     min-height: 0;
     overflow: hidden;
   }
-  .col-left {
+  .col-left, .col-right {
     display: grid;
     grid-template-rows: 1fr 1px 1fr;
     min-height: 0;
@@ -215,7 +215,7 @@
   .gutter {
     background: var(--bg-gutter);
     color: var(--fg-gutter);
-    padding: 10px 10px 18px 14px;
+    padding: 10px 8px 14px 10px;
     text-align: right;
     font-variant-numeric: tabular-nums;
     font-size: 12px;
@@ -225,7 +225,7 @@
     white-space: pre;
   }
   .code {
-    padding: 10px 14px 18px 14px;
+    padding: 10px 16px 14px 12px;
     font-size: 13px;
     line-height: 0;
     white-space: pre;
@@ -233,6 +233,8 @@
     color: var(--fg);
   }
   .code .row { display: block; line-height: 1.7; }
+  #buf-hero .code { font-size: 15px; }
+  #buf-hero .gutter { line-height: 25.5px; }
   .code .row.current {
     background: var(--parme-region);
     box-shadow: inset 2px 0 0 var(--parme);
@@ -316,15 +318,19 @@
   .hl   { color: var(--parme-bright); font-weight: 600; }
   .lnk  { color: var(--parme); text-decoration: underline; text-decoration-color: var(--parme-dim); text-underline-offset: 3px; }
   .doc  { color: var(--fg-dim); font-style: italic; }
+  .org-h1  { color: var(--parme-bright); font-weight: 700; }
+  .org-h2  { color: var(--parme); font-weight: 600; }
+  .org-prop { color: var(--s-comment); font-style: italic; }
+  .org-tag  { color: var(--parme-dim); }
 
   /* Selection */
   ::selection { background: var(--parme-region); color: var(--fg); }
 
   /* Small-screen graceful stack */
   @media (max-width: 900px) {
-    .splits { grid-template-columns: 1fr; grid-template-rows: 1fr 1px 1fr 1px 1fr; }
+    .splits { grid-template-columns: 1fr; grid-template-rows: 1fr 1px 1fr 1px 1fr 1px 1fr; }
     .v-divider { display: block; height: 1px; }
-    .col-left { display: contents; }
+    .col-left, .col-right { display: contents; }
   }
 
   /* Ensure the frame fits viewport and inner buffers scroll */
@@ -367,9 +373,7 @@
         <section class="window" aria-label="hero.rs buffer">
           <div class="buffer" id="buf-hero">
             <pre class="gutter" aria-hidden="true"></pre>
-<pre class="code" data-lang="rust"><span class="row"><span class="com">//! hero.rs — whoami</span></span>
-<span class="row"><span class="com">//! ————————————————————————————————————————</span></span>
-<span class="row"></span>
+<pre class="code" data-lang="rust">
 <span class="row"><span class="kw">use</span> <span class="ty">std</span><span class="p">::</span>{<span class="ty">time</span><span class="p">::</span><span class="ty">Duration</span>, <span class="ty">fmt</span>}<span class="p">;</span></span>
 <span class="row"></span>
 <span class="row"><span class="at">#[derive(Debug, Clone)]</span></span>
@@ -387,7 +391,7 @@
 <span class="row">            name<span class="p">:</span>     <span class="str">"Titouan"</span><span class="p">,</span></span>
 <span class="row">            role<span class="p">:</span>     <span class="str">"Software Engineer"</span><span class="p">,</span></span>
 <span class="row">            based_in<span class="p">:</span> <span class="str">"somewhere with good coffee"</span><span class="p">,</span></span>
-<span class="row">            stack<span class="p">:</span>    <span class="mac">vec!</span>[<span class="str">"Rust"</span>, <span class="str">"Scala"</span>, <span class="str">"Common Lisp"</span>, <span class="str">"Emacs"</span>]<span class="p">,</span></span>
+<span class="row">            stack<span class="p">:</span>    <span class="mac">vec!</span>[<span class="str">"Scala"</span>, <span class="str">"Rust"</span>, <span class="str">"Common Lisp"</span>, <span class="str">"Bash"</span>]<span class="p">,</span></span>
 <span class="row">            since<span class="p">:</span>    <span class="num">2018</span><span class="p">,</span></span>
 <span class="row">        }</span>
 <span class="row">    }</span>
@@ -489,7 +493,10 @@
 
       <div class="v-divider" aria-hidden="true"></div>
 
-      <!-- ========== RIGHT COLUMN — projects.lisp ========== -->
+      <!-- ========== RIGHT COLUMN ========== -->
+      <div class="col-right">
+
+      <!-- === projects.lisp (top-right) === -->
       <section class="window" aria-label="projects.lisp buffer">
         <div class="buffer" id="buf-projects">
           <pre class="gutter" aria-hidden="true"></pre>
@@ -506,46 +513,43 @@
 <span class="row">  <span class="p">&apos;(</span></span>
 <span class="row"><span class="row"></span>   <span class="com">;; ── 01 ───────────────────────────────────────────────────</span></span>
 <span class="row">   <span class="p">(:</span>id        <span class="num">01</span></span>
-<span class="row">    <span class="p">:</span>name      <span class="str">"parenscope"</span></span>
-<span class="row">    <span class="p">:</span>tagline   <span class="str">"a </span><span class="hl">test framework</span><span class="str"> for Common Lisp"</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"cl-test"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"a minimal </span><span class="hl">test framework</span><span class="str"> for Common Lisp, built as a learning exercise"</span></span>
 <span class="row">    <span class="p">:</span>lang      <span class="at">:common-lisp</span></span>
 <span class="row">    <span class="p">:</span>status    <span class="at">:active</span></span>
-<span class="row">    <span class="p">:</span>year      <span class="num">2024</span></span>
-<span class="row">    <span class="p">:</span>about    <span class="str">"Macro-driven suites with readable</span></span>
-<span class="row"><span class="str">                diagnostics and zero dependencies.</span></span>
-<span class="row"><span class="str">                Composable fixtures, generative cases,</span></span>
-<span class="row"><span class="str">                and terminal output that gets out of</span></span>
-<span class="row"><span class="str">                the way."</span></span>
-<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"lisp"</span> <span class="str">"tdd"</span> <span class="str">"macros"</span><span class="p">)</span></span>
-<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/parenscope"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2025</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"Inspired by Practical Common Lisp (Seibel). Two macros:</span></span>
+<span class="row"><span class="str">                deftest for named tests with hierarchy tracking, and</span></span>
+<span class="row"><span class="str">                check to assert conditions with detailed failure output.</span></span>
+<span class="row"><span class="str">                Nested tests + auto stats (total/pass/fail counts)."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"testing"</span> <span class="str">"common-lisp"</span> <span class="str">"learning"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/PeuTit/cl-test"</span><span class="p">)</span></span>
 <span class="row"></span>
 <span class="row">   <span class="com">;; ── 02 ───────────────────────────────────────────────────</span></span>
 <span class="row">   <span class="p">(:</span>id        <span class="num">02</span></span>
-<span class="row">    <span class="p">:</span>name      <span class="str">"bankscroll"</span></span>
-<span class="row">    <span class="p">:</span>tagline   <span class="str">"parse the messy CSVs your </span><span class="hl">bank</span><span class="str"> sends you"</span></span>
-<span class="row">    <span class="p">:</span>lang      <span class="at">:scala</span></span>
-<span class="row">    <span class="p">:</span>status    <span class="at">:maintained</span></span>
-<span class="row">    <span class="p">:</span>year      <span class="num">2023</span></span>
-<span class="row">    <span class="p">:</span>about    <span class="str">"A CLI that normalises statements from</span></span>
-<span class="row"><span class="str">                a dozen banks into a single ledger.</span></span>
-<span class="row"><span class="str">                Pluggable dialects, deterministic</span></span>
-<span class="row"><span class="str">                output, and no cloud anything."</span></span>
-<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"scala"</span> <span class="str">"cli"</span> <span class="str">"finance"</span> <span class="str">"csv"</span><span class="p">)</span></span>
-<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/bankscroll"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"budget-parsing"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"CSV bank statement parser targeting </span><span class="hl">Hledger</span><span class="str"> journal format"</span></span>
+<span class="row">    <span class="p">:</span>lang      <span class="at">:scala</span>  <span class="com">; Scala 3, Rust rewrite planned</span></span>
+<span class="row">    <span class="p">:</span>status    <span class="at">:active</span>  <span class="com">; v1.7.0, actively developed</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2024</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"Parses CSV from ING, Societe Generale, AmEx and Apple Numbers</span></span>
+<span class="row"><span class="str">                into Hledger plaintext accounting. Handles encodings,</span></span>
+<span class="row"><span class="str">                debit/credit routing, categorisation. Pekko + Decline CLI."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"scala"</span> <span class="str">"hledger"</span> <span class="str">"plaintext-accounting"</span> <span class="str">"csv"</span> <span class="str">"finance"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/PeuTit/budget_parsing"</span><span class="p">)</span></span>
 <span class="row"></span>
 <span class="row">   <span class="com">;; ── 03 ───────────────────────────────────────────────────</span></span>
 <span class="row">   <span class="p">(:</span>id        <span class="num">03</span></span>
-<span class="row">    <span class="p">:</span>name      <span class="str">"weeksy"</span></span>
-<span class="row">    <span class="p">:</span>tagline   <span class="str">"define &amp; track </span><span class="hl">weekly budgets</span><span class="str"> from the terminal"</span></span>
+<span class="row">    <span class="p">:</span>name      <span class="str">"budget_planner"</span></span>
+<span class="row">    <span class="p">:</span>tagline   <span class="str">"split a year into </span><span class="hl">budget months</span><span class="str"> for personal finance"</span></span>
 <span class="row">    <span class="p">:</span>lang      <span class="at">:rust</span></span>
-<span class="row">    <span class="p">:</span>status    <span class="at">:active</span></span>
-<span class="row">    <span class="p">:</span>year      <span class="num">2025</span></span>
-<span class="row">    <span class="p">:</span>about    <span class="str">"Split a month into ISO-weeks, allocate</span></span>
-<span class="row"><span class="str">                envelopes, and reconcile against a</span></span>
-<span class="row"><span class="str">                ledger. TOML-first, scriptable,</span></span>
-<span class="row"><span class="str">                completely offline."</span></span>
-<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"rust"</span> <span class="str">"cli"</span> <span class="str">"budgeting"</span> <span class="str">"toml"</span><span class="p">)</span></span>
-<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/titouan/weeksy"</span><span class="p">)))</span></span>
+<span class="row">    <span class="p">:</span>status    <span class="at">:maintained</span></span>
+<span class="row">    <span class="p">:</span>year      <span class="num">2023</span></span>
+<span class="row">    <span class="p">:</span>about    <span class="str">"Takes a year as input and outputs a JSON breakdown of</span></span>
+<span class="row"><span class="str">                12 budget months, each with 4 or 5 full calendar weeks.</span></span>
+<span class="row"><span class="str">                Weeks never split across months; majority-days rule."</span></span>
+<span class="row">    <span class="p">:</span>tags     <span class="p">(</span><span class="str">"rust"</span> <span class="str">"cli"</span> <span class="str">"finance"</span> <span class="str">"budgeting"</span><span class="p">)</span></span>
+<span class="row">    <span class="p">:</span>repo     <span class="lnk">"github.com/PeuTit/budget_planner"</span><span class="p">)))</span></span>
 <span class="row"></span>
 <span class="row"><span class="p">(</span><span class="kw">defun</span> <span class="fn">featured</span> <span class="p">()</span></span>
 <span class="row">  <span class="doc">"Return the currently featured project."</span></span>
@@ -557,7 +561,7 @@
 <span class="row">    <span class="p">(</span><span class="fn">lambda</span> <span class="p">(</span>p<span class="p">) (</span><span class="fn">eq</span> <span class="p">(</span><span class="fn">getf</span> p <span class="p">:</span>lang<span class="p">)</span> lang<span class="p">))</span></span>
 <span class="row">    <span class="cst">*projects*</span><span class="p">))</span></span>
 <span class="row"></span>
-<span class="row"><span class="com">;; (featured) ; =&gt; weeksy</span></span>
+<span class="row"><span class="com">;; (featured) ; =&gt; budget_planner</span></span>
 <span class="row"><span class="com">;; C-x C-e to evaluate.</span></span>
 </pre>
         </div>
@@ -578,6 +582,104 @@
           <span class="ml-dim">UTF-8 LF</span>
         </div>
       </section>
+
+      <div class="h-divider" aria-hidden="true"></div>
+
+      <!-- === experience.org (bottom-right) === -->
+      <section class="window" aria-label="experience.org buffer">
+        <div class="buffer" id="buf-experience">
+          <pre class="gutter" aria-hidden="true"></pre>
+<pre class="code" data-lang="org"><span class="row"><span class="at">#+TITLE:</span>  <span class="str">experience.org</span></span>
+<span class="row"><span class="at">#+AUTHOR:</span> <span class="str">Titouan Guiochet</span></span>
+<span class="row"></span>
+<span class="row"><span class="org-h1">*</span> <span class="hl">Titouan Guiochet</span>                               <span class="org-tag">:engineer:</span></span>
+<span class="row">  <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">  <span class="org-prop">:ROLE:</span>     <span class="str">Software Engineer</span></span>
+<span class="row">  <span class="org-prop">:COMPANY:</span>  <span class="str">Lunatech Labs B.V.</span></span>
+<span class="row">  <span class="org-prop">:SINCE:</span>    <span class="num">2023</span></span>
+<span class="row">  <span class="org-prop">:STACK:</span>    <span class="str">Scala · Kafka · Spark · Kubernetes · Pekko</span></span>
+<span class="row">  <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row"><span class="org-h2">**</span> <span class="fn">Lunatech Labs - Automotive</span>                     <span class="org-tag">:active:</span></span>
+<span class="row">   <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">   <span class="org-prop">:PERIOD:</span>   <span class="str">September 2023 – Present</span></span>
+<span class="row">   <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row">   <span class="p">-</span> Real-time Kafka pipeline · <span class="hl">40k events/s</span> · <span class="at">1.5M vehicles</span></span>
+<span class="row">   <span class="p">-</span> Leading Cassandra → PostgreSQL migration across <span class="num">6</span> services</span>
+<span class="row">   <span class="p">-</span> Shipped Istio Envoy/Lua filter from zero prior knowledge</span>
+<span class="row">   <span class="p">-</span> Rebuilt stakeholder black-box car-log parser end-to-end</span>
+<span class="row"></span>
+<span class="row"><span class="org-h2">**</span> <span class="fn">Lunatech Labs - Internship</span></span>
+<span class="row">   <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">   <span class="org-prop">:PERIOD:</span>   <span class="str">February – July 2023</span></span>
+<span class="row">   <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row">   <span class="p">-</span> Ported <span class="num">31</span> Play-courses examples to Scala <span class="num">3</span></span>
+<span class="row">   <span class="p">-</span> <span class="lnk">playframework/play-doc</span> <span class="at">#173</span> · Scala <span class="num">3</span> migration of play-doc itself</span>
+<span class="row">   <span class="p">-</span> <span class="lnk">playframework/play-doc</span> <span class="at">#175</span> · syntax modernisation &amp; <span class="kw">-Xsource:3</span></span>
+<span class="row">   <span class="p">-</span> play-doc <span class="num">2.2.0-M2</span> released off this work · unblocked Scala <span class="num">3</span> migration</span>
+<span class="row">   <span class="p">-</span> <span class="lnk">scalameta/metals</span> <span class="at">#4302</span> · builder pattern for LSP code actions</span>
+<span class="row">   <span class="p">-</span> <span class="lnk">scalameta/metals</span> <span class="at">#4377</span> · fix project compilation on file deletion</span>
+<span class="row"></span>
+<span class="row"><span class="org-h2">**</span> <span class="fn">Lunatech Labs - Summer Contract</span></span>
+<span class="row">   <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">   <span class="org-prop">:PERIOD:</span>   <span class="str">July – August 2022</span></span>
+<span class="row">   <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row">   <span class="p">-</span> Scala/Play BTP compliance app deployed to real users</span>
+<span class="row"></span>
+<span class="row"><span class="org-h2">**</span> <span class="fn">Mankyan - Co-founder</span>                           <span class="org-tag">:snee:</span></span>
+<span class="row">   <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">   <span class="org-prop">:PERIOD:</span>   <span class="str">September 2021 – February 2022</span></span>
+<span class="row">   <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row">   <span class="p">-</span> Auth system from scratch in Node.js / TypeScript</span>
+<span class="row">   <span class="p">-</span> National student-entrepreneur status (<span class="at">SNEE</span>, <span class="num">2021</span>)</span>
+<span class="row"></span>
+<span class="row"><span class="org-h2">**</span> <span class="fn">Keypup - Software Engineer Intern</span></span>
+<span class="row">   <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">   <span class="org-prop">:PERIOD:</span>   <span class="str">January – April 2021</span></span>
+<span class="row">   <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row">   <span class="p">-</span> Shipped ClickUp integration end-to-end</span>
+<span class="row">   <span class="p">-</span> First daily English-language work environment</span>
+<span class="row"></span>
+<span class="row"><span class="org-h1">*</span> <span class="hl">Skills</span>                                          <span class="org-tag">:tech:</span></span>
+<span class="row">  <span class="org-prop">:PROPERTIES:</span></span>
+<span class="row">  <span class="org-prop">:LANGUAGES:</span> <span class="str">Scala · Bash · JavaScript · Python · Rust</span></span>
+<span class="row">  <span class="org-prop">:STREAMING:</span> <span class="str">Kafka · Spark · Cassandra · PostgreSQL</span></span>
+<span class="row">  <span class="org-prop">:PLATFORM:</span>  <span class="str">Kubernetes · Docker · Jenkins · Linux</span></span>
+<span class="row">  <span class="org-prop">:END:</span></span>
+<span class="row"></span>
+<span class="row"><span class="org-h1">*</span> <span class="hl">Education &amp; Certifications</span></span>
+<span class="row">  <span class="p">-</span> <span class="num">2023</span>  Engineering Diploma · CESI La Rochelle</span>
+<span class="row">  <span class="p">-</span> <span class="num">2024</span>  Professional Scrum Master I (PSM I)</span>
+<span class="row">  <span class="p">-</span> <span class="num">2023</span>  Scala Expert · Lightbend</span>
+<span class="row">  <span class="p">-</span> <span class="num">2026</span>  LFS207 Linux Sysadmin · <span class="at">in progress</span></span>
+<span class="row"></span>
+<span class="row"><span class="com">;; open to interesting problems.</span></span>
+</pre>
+        </div>
+        <div class="modeline" aria-label="experience mode line">
+          <span class="ml-mark">U:---</span>
+          <span class="ml-buffer">experience.org</span>
+          <span class="ml-sep">·</span>
+          <span>(Org)</span>
+          <span class="ml-sep">·</span>
+          <span class="ml-mode">outline</span>
+          <span class="spacer"></span>
+          <span>5 roles · 4 PRs</span>
+          <span class="ml-sep">·</span>
+          <span>L1</span>
+          <span class="ml-sep">·</span>
+          <span>All</span>
+          <span class="ml-sep">·</span>
+          <span class="ml-dim">UTF-8 LF</span>
+        </div>
+      </section>
+
+      </div><!-- end .col-right -->
     </div>
 
     <!-- ===== Minibuffer ===== -->
