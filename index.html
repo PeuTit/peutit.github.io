@@ -219,7 +219,7 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
     font-size: 12px;
-    line-height: 1.7;
+    line-height: 22.1px;
     user-select: none;
     border-right: 1px solid var(--border);
     white-space: pre;
@@ -227,12 +227,12 @@
   .code {
     padding: 10px 14px 18px 14px;
     font-size: 13px;
-    line-height: 1.7;
+    line-height: 0;
     white-space: pre;
     tab-size: 2;
     color: var(--fg);
   }
-  .code .row { display: block; }
+  .code .row { display: block; line-height: 1.7; }
   .code .row.current {
     background: var(--parme-region);
     box-shadow: inset 2px 0 0 var(--parme);
@@ -367,8 +367,7 @@
         <section class="window" aria-label="hero.rs buffer">
           <div class="buffer" id="buf-hero">
             <pre class="gutter" aria-hidden="true"></pre>
-<pre class="code" data-lang="rust">
-<span class="row"><span class="com">//! hero.rs — whoami</span></span>
+<pre class="code" data-lang="rust"><span class="row"><span class="com">//! hero.rs — whoami</span></span>
 <span class="row"><span class="com">//! ————————————————————————————————————————</span></span>
 <span class="row"></span>
 <span class="row"><span class="kw">use</span> <span class="ty">std</span><span class="p">::</span>{<span class="ty">time</span><span class="p">::</span><span class="ty">Duration</span>, <span class="ty">fmt</span>}<span class="p">;</span></span>
@@ -438,8 +437,7 @@
         <section class="window" aria-label="contact.scala buffer">
           <div class="buffer" id="buf-contact">
             <pre class="gutter" aria-hidden="true"></pre>
-<pre class="code" data-lang="scala">
-<span class="row"><span class="com">/* contact.scala — how to reach me</span></span>
+<pre class="code" data-lang="scala"><span class="row"><span class="com">/* contact.scala — how to reach me</span></span>
 <span class="row"><span class="com"> * ——————————————————————————————— */</span></span>
 <span class="row"></span>
 <span class="row"><span class="kw">package</span> <span class="nm">me</span><span class="p">.</span><span class="nm">titouan</span></span>
@@ -495,8 +493,7 @@
       <section class="window" aria-label="projects.lisp buffer">
         <div class="buffer" id="buf-projects">
           <pre class="gutter" aria-hidden="true"></pre>
-<pre class="code" data-lang="lisp">
-<span class="row"><span class="com">;;; projects.lisp --- things I've shipped       -*- lexical-binding: t; -*-</span></span>
+<pre class="code" data-lang="lisp"><span class="row"><span class="com">;;; projects.lisp --- things I've shipped       -*- lexical-binding: t; -*-</span></span>
 <span class="row"><span class="com">;;; —————————————————————————————————————————————————————————————————————</span></span>
 <span class="row"></span>
 <span class="row"><span class="p">(</span><span class="kw">defpackage</span> <span class="p">:</span><span class="ty">portfolio</span></span>
